@@ -15,6 +15,26 @@ import { HdmiToggle } from './quickSettingsToggle.js';
 
 const REF_HIGH_RES = { width: 1920, height: 1200, marginTop: 150, iconSize: 55, fontSize: 30 };
 const REF_LOW_RES  = { width: 864,  height: 486,  marginTop: 50,  iconSize: 25, fontSize: 15 };
+const HAS_BOX_VERTICAL = 'vertical' in St.BoxLayout.prototype;
+
+function createBoxLayout(vertical, props = {}) {
+    const options = { ...props };
+    if (HAS_BOX_VERTICAL) {
+        options.vertical = vertical;
+    } else {
+        options.orientation = vertical
+            ? Clutter.Orientation.VERTICAL
+            : Clutter.Orientation.HORIZONTAL;
+    }
+    return new St.BoxLayout(options);
+}
+
+function getAnimationDuration(defaultMs) {
+    if (St.ReducedMotion && St.Settings.get()?.reducedMotion === St.ReducedMotion.REDUCE) {
+        return 0;
+    }
+    return defaultMs;
+}
     
 class FileMonitor {
     constructor(callback) {
@@ -56,6 +76,9 @@ export default class DisplaySwitcher extends Extension {
         this._inactivityTimeout = null; 
         this._fileMonitor = null;
         this._buttonMap = new Map();
+        this._settingsChangedId = null;
+        this._repositionTimeoutId = null;
+        this._monitorsChangedId = null;
     }
 
     enable() {
@@ -99,13 +122,18 @@ export default class DisplaySwitcher extends Extension {
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._quickSettingsIndicator);
 
         // Settings Listener
-        this._settings.connect('changed::show-quick-settings-toggle', () => {
+        this._settingsChangedId = this._settings.connect('changed::show-quick-settings-toggle', () => {
             this._checkHdmiConnection();
         });
 
         this._monitorsChangedId = Main.layoutManager.connect('monitors-changed', () => {
             if (this._hdmiWindow) {
-                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+                if (this._repositionTimeoutId) {
+                    GLib.source_remove(this._repositionTimeoutId);
+                    this._repositionTimeoutId = null;
+                }
+                this._repositionTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+                    this._repositionTimeoutId = null;
                     if (this._hdmiWindow) this._repositionWindow();
                     return GLib.SOURCE_REMOVE;
                 });
@@ -117,13 +145,17 @@ export default class DisplaySwitcher extends Extension {
     }
 
     disable() {
-        if (this._interval) {
-            GLib.source_remove(this._interval);
-            this._interval = null;
+        if (this._repositionTimeoutId) {
+            GLib.source_remove(this._repositionTimeoutId);
+            this._repositionTimeoutId = null;
         }
         this._removeHdmiMenu();
-        this._removeHdmiWindow();
+        this._removeHdmiWindow(true);
         Main.wm.removeKeybinding(this._keybindingId);
+        if (this._settings && this._settingsChangedId) {
+            this._settings.disconnect(this._settingsChangedId);
+            this._settingsChangedId = null;
+        }
         this._settings = null;
         if (this._fileMonitor) {
             this._fileMonitor.destroy();
@@ -152,7 +184,7 @@ export default class DisplaySwitcher extends Extension {
             const scriptPathSwitch = this.path + '/scripts/hdmi-control-service.py';
             const stateFilePath = GLib.build_filenamev([GLib.get_user_config_dir(), 'hdmi-control', 'state.json']);
 
-            new Promise((subResolve, subReject) => {
+            new Promise((subResolve) => {
                 try {
                     const xrandProc = new Gio.Subprocess({
                         argv: ['xrandr', '--query'],
@@ -164,13 +196,14 @@ export default class DisplaySwitcher extends Extension {
                         try {
                             proc.communicate_utf8_finish(res);
                             log('xrandr finished, refreshing state...');
-                            subResolve();
                         } catch (e) {
-                            subReject(e);
+                            log(`xrandr unavailable or failed, continuing: ${e.message}`);
                         }
+                        subResolve();
                     });
                 } catch (e) {
-                    subReject(e);
+                    log(`xrandr skipped: ${e.message}`);
+                    subResolve();
                 }
             })
             .then(() => {
@@ -420,8 +453,7 @@ export default class DisplaySwitcher extends Extension {
     _showHdmiWindow() {
         if (this._hdmiWindow || !this._firstExecution) return;
   
-        this._hdmiWindow = new St.BoxLayout({
-            vertical: true,
+        this._hdmiWindow = createBoxLayout(true, {
             style_class: 'hdmi-flyout',
             opacity: 0
         });
@@ -429,16 +461,9 @@ export default class DisplaySwitcher extends Extension {
         const monitor = Main.layoutManager.primaryMonitor;
         const layout = this._getScaledLayout(monitor.height);
 
-        let headerBox = new St.BoxLayout({
-            vertical: false,
+        let headerBox = createBoxLayout(false, {
             style_class: 'hdmi-flyout-header'
         });
-        
-        //let backIcon = new St.Icon({
-        //    icon_name: 'go-previous-symbolic',
-        //    icon_size: 16,
-        //    style_class: 'hdmi-header-back-icon'
-        //});
         
         let titleLabel = new St.Label({
             text: Gettext.dgettext(this._gettextDomain, "HDMI Display Mode"),
@@ -460,7 +485,6 @@ export default class DisplaySwitcher extends Extension {
             y_align: Clutter.ActorAlign.CENTER
         });
         
-        //headerBox.add_child(backIcon);
         headerBox.add_child(titleLabel);
         headerBox.add_child(spacer);
         headerBox.add_child(displayIcon);
@@ -508,8 +532,7 @@ export default class DisplaySwitcher extends Extension {
                 x_expand: true
             });
             
-            let contentBox = new St.BoxLayout({ 
-                vertical: false,
+            let contentBox = createBoxLayout(false, {
                 style_class: 'hdmi-option-content',
                 x_expand: true,
                 x_align: Clutter.ActorAlign.FILL
@@ -601,15 +624,22 @@ export default class DisplaySwitcher extends Extension {
         
         this._hdmiWindow.y = workArea.y + workArea.height;
         
-        this._hdmiWindow.ease({
-            y: targetY,
-            opacity: 250,
-            duration: 200,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => {
-                this._resetInactivityTimeout();
-            }
-        });
+        const openDuration = getAnimationDuration(200);
+        if (openDuration === 0) {
+            this._hdmiWindow.y = targetY;
+            this._hdmiWindow.opacity = 250;
+            this._resetInactivityTimeout();
+        } else {
+            this._hdmiWindow.ease({
+                y: targetY,
+                opacity: 250,
+                duration: openDuration,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                onComplete: () => {
+                    this._resetInactivityTimeout();
+                }
+            });
+        }
         
         this._firstExecution = false;
 
@@ -626,17 +656,18 @@ export default class DisplaySwitcher extends Extension {
             }
         });
         
-        this._clickOutsideHandler = global.stage.connect('button-press-event', (actor, event) => {
+        this._clickOutsideHandler = global.stage.connect('captured-event', (actor, event) => {
             if (!this._hdmiWindow) return Clutter.EVENT_PROPAGATE;
-            
-            let [x, y] = event.get_coords();
-            let [wx, wy] = this._hdmiWindow.get_transformed_position();
-            let [ww, wh] = this._hdmiWindow.get_size();
-            
+            if (event.type() !== Clutter.EventType.BUTTON_PRESS) return Clutter.EVENT_PROPAGATE;
+
+            const [x, y] = event.get_coords();
+            const [wx, wy] = this._hdmiWindow.get_transformed_position();
+            const [ww, wh] = this._hdmiWindow.get_size();
+
             if (x < wx || x > wx + ww || y < wy || y > wy + wh) {
                 this._removeHdmiWindow();
             }
-            
+
             return Clutter.EVENT_PROPAGATE;
         });
     }
@@ -676,7 +707,7 @@ export default class DisplaySwitcher extends Extension {
         }
     }
 
-    _removeHdmiWindow() {
+    _removeHdmiWindow(immediate = false) {
         if (this._inactivityTimeout) {
             GLib.source_remove(this._inactivityTimeout);
             this._inactivityTimeout = null;
@@ -687,20 +718,27 @@ export default class DisplaySwitcher extends Extension {
         }
         
         if (this._hdmiWindow) {
-            const workArea = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
-            
-            this._hdmiWindow.ease({
-                y: workArea.y + workArea.height,
-                opacity: 0,
-                duration: 150,
-                mode: Clutter.AnimationMode.EASE_IN_QUAD,
-                onComplete: () => {
-                    if (this._hdmiWindow) {
-                        this._hdmiWindow.destroy();
-                        this._hdmiWindow = null;
+            const closeDuration = immediate ? 0 : getAnimationDuration(150);
+            if (closeDuration === 0) {
+                this._hdmiWindow.remove_all_transitions();
+                this._hdmiWindow.destroy();
+                this._hdmiWindow = null;
+            } else {
+                const workArea = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+                
+                this._hdmiWindow.ease({
+                    y: workArea.y + workArea.height,
+                    opacity: 0,
+                    duration: closeDuration,
+                    mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                    onComplete: () => {
+                        if (this._hdmiWindow) {
+                            this._hdmiWindow.destroy();
+                            this._hdmiWindow = null;
+                        }
                     }
-                }
-            });
+                });
+            }
         }
         
         if (this._clickOutsideHandler) {
@@ -795,14 +833,4 @@ export default class DisplaySwitcher extends Extension {
         }
     }
 
-   // _getScaledValue(currentHeight) {
-   //     const clampedHeight = Math.min(Math.max(currentHeight, 486), 1200);
-   //     const scale = (clampedHeight - 486) / (1200 - 486);
-        
-   //     return {
-   //         marginTop: `${Math.round(50 + (150 - 50) * scale)}px`,
-   //         iconSize:  `${Math.round(25 + (55 - 25) * scale)}px`,
-   //         fontSize:  `${Math.round(15 + (30 - 15) * scale)}px`
-   //     };
-   // }
 }

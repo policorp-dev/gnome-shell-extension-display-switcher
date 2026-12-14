@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="monitordisplay">
+  <schema id="org.gnome.shell.extensions.hdmidisplay" path="/org/gnome/shell/extensions/hdmidisplay/">
+    <key type="as" name="shortcut-hdmidisplay">
+      <default><![CDATA[['<Super>p']]]></default>
+      <summary>Keyboard shortcut to open Display Switcher</summary>
+      <description>Keybinding to open the HDMI display mode switcher or cycle modes.</description>
+    </key>
+    <key name="show-quick-settings-toggle" type="b">
+      <default>true</default>
+      <summary>Show Quick Settings Toggle</summary>
+      <description>Shows the projection shortcut in Quick Settings.</description>
+    </key>
+    <key name="auto-close-timeout" type="i">
+      <default>5</default>
+      <range min="2" max="30"/>
+      <summary>Auto-close timeout</summary>
+      <description>Inactivity time in seconds before closing the display switcher flyout.</description>
+    </key>
+  </schema>
+</schemalist>

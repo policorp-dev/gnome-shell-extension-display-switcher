@@ -6,7 +6,7 @@ PROJECT_DIR = $(shell pwd)
 # Diretório para armazenar os arquivos .po
 PO_DIR = ${PROJECT_DIR}/po
 
-UUID = monitor-display-switcher@matheus.com
+UUID = monitor-display-switcher@policorp.com
 
 # Diretório para armazenar os arquivos .mo compilados
 LOCALE_DIR = ${PROJECT_DIR}/${UUID}/locale

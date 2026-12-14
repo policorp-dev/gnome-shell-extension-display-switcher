@@ -18,60 +18,60 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Poedit 3.8\n"
 
-#: monitor-display-switcher@matheus.com/extension.js:325
-#: monitor-display-switcher@matheus.com/extension.js:723
-#: monitor-display-switcher@matheus.com/quickSettingsToggle.js:32
+#: monitor-display-switcher@policorp.com/extension.js:325
+#: monitor-display-switcher@policorp.com/extension.js:723
+#: monitor-display-switcher@policorp.com/quickSettingsToggle.js:32
 msgid "HDMI Disconnected"
 msgstr "HDMI não conectado"
 
-#: monitor-display-switcher@matheus.com/extension.js:326
+#: monitor-display-switcher@policorp.com/extension.js:326
 msgid "The HDMI cable is not connected."
 msgstr "O cabo HDMI não está conectado."
 
-#: monitor-display-switcher@matheus.com/extension.js:338
-#: monitor-display-switcher@matheus.com/extension.js:444
-#: monitor-display-switcher@matheus.com/quickSettingsToggle.js:11
-#: monitor-display-switcher@matheus.com/quickSettingsToggle.js:19
+#: monitor-display-switcher@policorp.com/extension.js:338
+#: monitor-display-switcher@policorp.com/extension.js:444
+#: monitor-display-switcher@policorp.com/quickSettingsToggle.js:11
+#: monitor-display-switcher@policorp.com/quickSettingsToggle.js:19
 msgid "HDMI Display Mode"
 msgstr "Modo de exibição HDMI"
 
-#: monitor-display-switcher@matheus.com/extension.js:345
-#: monitor-display-switcher@matheus.com/extension.js:573
-#: monitor-display-switcher@matheus.com/quickSettingsToggle.js:21
+#: monitor-display-switcher@policorp.com/extension.js:345
+#: monitor-display-switcher@policorp.com/extension.js:573
+#: monitor-display-switcher@policorp.com/quickSettingsToggle.js:21
 msgid "Internal only"
 msgstr "Interno Apenas"
 
-#: monitor-display-switcher@matheus.com/extension.js:346
-#: monitor-display-switcher@matheus.com/extension.js:582
-#: monitor-display-switcher@matheus.com/quickSettingsToggle.js:24
+#: monitor-display-switcher@policorp.com/extension.js:346
+#: monitor-display-switcher@policorp.com/extension.js:582
+#: monitor-display-switcher@policorp.com/quickSettingsToggle.js:24
 msgid "External only"
 msgstr "Externo Apenas"
 
-#: monitor-display-switcher@matheus.com/extension.js:347
-#: monitor-display-switcher@matheus.com/extension.js:579
-#: monitor-display-switcher@matheus.com/quickSettingsToggle.js:23
+#: monitor-display-switcher@policorp.com/extension.js:347
+#: monitor-display-switcher@policorp.com/extension.js:579
+#: monitor-display-switcher@policorp.com/quickSettingsToggle.js:23
 msgid "Extended"
 msgstr "Juntar Telas"
 
-#: monitor-display-switcher@matheus.com/extension.js:348
-#: monitor-display-switcher@matheus.com/extension.js:576
-#: monitor-display-switcher@matheus.com/quickSettingsToggle.js:22
+#: monitor-display-switcher@policorp.com/extension.js:348
+#: monitor-display-switcher@policorp.com/extension.js:576
+#: monitor-display-switcher@policorp.com/quickSettingsToggle.js:22
 msgid "Mirror"
 msgstr "Espelhar"
 
-#: monitor-display-switcher@matheus.com/extension.js:724
+#: monitor-display-switcher@policorp.com/extension.js:724
 msgid "Cannot switch mode without HDMI connection."
 msgstr "Não é possível alternar entre os modos sem uma conexão HDMI."
 
-#: monitor-display-switcher@matheus.com/prefs.js:12
+#: monitor-display-switcher@policorp.com/prefs.js:12
 msgid "HDMI Display Configuration"
 msgstr "Configuração do HDMI Display"
 
-#: monitor-display-switcher@matheus.com/prefs.js:16
+#: monitor-display-switcher@policorp.com/prefs.js:16
 msgid "Show in System Menu"
 msgstr "Mostrar no menu do sistema"
 
-#: monitor-display-switcher@matheus.com/prefs.js:17
+#: monitor-display-switcher@policorp.com/prefs.js:17
 msgid "Shows the projection shortcut in Quick Settings."
 msgstr "Exibe o atalho de projeção nas Configurações Rápidas."
 

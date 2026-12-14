@@ -5,6 +5,6 @@
   "settings-schema": "org.gnome.shell.extensions.hdmidisplay",
   "gettext-domain": "monitordisplay",
   "shell-version": [
-    "47", "48"
+    "47", "48", "49", "50", "51"
   ]
 }
